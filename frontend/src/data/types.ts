@@ -5,7 +5,7 @@ export type EntryRow = {
   status: string
   pending: boolean
   abnormal: boolean
-  [field: string]: string | number | boolean
+  [field: string]: unknown
 }
 
 export type ModuleMeta = {
@@ -19,6 +19,8 @@ export type ModuleMeta = {
   actionTargets: Record<string, string>
   hold?: { action: string; source: string; match_field: string; source_status: string; message: string } | null
   metrics: string[]
+  /** 由动作回执回写的字段，只读展示，不出现在登记表单里。 */
+  computedFields?: string[]
 }
 
 export type PageResult = {

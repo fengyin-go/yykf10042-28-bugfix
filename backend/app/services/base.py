@@ -6,6 +6,14 @@ from typing import Any
 from app.store import store
 
 
+def safe_int(value: Any, default: int = 0) -> int:
+    """把登记值安全转成整数；空串、占位文本等非法值按 default 处理。"""
+    try:
+        return int(str(value).strip())
+    except (TypeError, ValueError):
+        return default
+
+
 class BaseModuleService:
     MODULE = ""
     ENTITY = ""

@@ -47,7 +47,7 @@
       </thead>
       <tbody>
         <tr v-for="row in rows" :key="String(row.id)" :data-testid="`row-${row.id}`" :data-status="String(row.status)">
-          <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '—' }}</td>
+          <td v-for="column in meta.fields" :key="column">{{ formatCell(row[column]) }}</td>
           <td>{{ row.status }}</td>
           <td class="row-actions">
             <button
@@ -73,7 +73,7 @@
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
         <h3>登记{{ meta.entity }}</h3>
-        <label v-for="field in meta.fields" :key="field" class="create-field">
+        <label v-for="field in createFields" :key="field" class="create-field">
           <span>{{ field }}</span>
           <input v-model="createValues[field]" :data-testid="`create-${field}`" :required="meta.fields.slice(0, 3).includes(field)" />
         </label>
@@ -112,6 +112,8 @@ const total = ref(0)
 const errorMessage = ref('')
 const filters = ref<Record<string, string>>({})
 const filterFields = meta.fields.slice(0, 3)
+const computedFields = new Set(meta.computedFields ?? [])
+const createFields = meta.fields.filter((field) => !computedFields.has(field))
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
@@ -130,6 +132,26 @@ const statusSummary = computed(() =>
   })),
 )
 
+function formatCell(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—'
+  if (Array.isArray(value)) {
+    if (!value.length) return '—'
+    return value.map(formatTicket).join('；')
+  }
+  if (typeof value === 'object') return formatTicket(value)
+  return String(value)
+}
+
+function formatTicket(ticket: unknown): string {
+  if (!ticket || typeof ticket !== 'object') return String(ticket ?? '—')
+  const item = ticket as Record<string, unknown>
+  const target = item['维修单号'] || item['维修单id'] || ''
+  const part = [item['备件名称'], item['规格型号']].filter(Boolean).join('/')
+  return [item['回执号'], part && `${part}×${item['数量'] ?? 1}`, item['状态'], target && `→${target}`]
+    .filter(Boolean)
+    .join(' ')
+}
+
 function resetFilters() {
   filters.value = {}
   void reload()
@@ -145,7 +167,7 @@ async function exportRows() {
 }
 
 function openCreate() {
-  createValues.value = Object.fromEntries(meta.fields.map((field) => [field, '']))
+  createValues.value = Object.fromEntries(createFields.map((field) => [field, '']))
   errorMessage.value = ''
   showCreate.value = true
 }
